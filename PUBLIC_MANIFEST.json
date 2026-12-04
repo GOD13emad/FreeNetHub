@@ -120,8 +120,8 @@
     },
     {
       "file": "app/engine.py",
-      "bytes": 123309,
-      "sha256": "D59C7B1235859E3E14963CC8D5C68704295F0EA4DB98FABF25EB41204764D54F"
+      "bytes": 125439,
+      "sha256": "8D2CB988B5B81E0A201B882F9BF02F63E7503E9E063C464C55CF3DED6C11C627"
     },
     {
       "file": "app/FreeNetHub.ps1",
@@ -131,7 +131,7 @@
     {
       "file": "app/manifest.json",
       "bytes": 5436,
-      "sha256": "65724886197363F798C9E6B589E4676B64C442D36247989D96A23693EEF9F53E"
+      "sha256": "D29CDC54BA337A2CDF3BD092ACD17FBF57DAF4D21930A5679D4DC2B9E1594D68"
     },
     {
       "file": "app/nodehub.py",
@@ -1876,7 +1876,7 @@
     {
       "file": "RELEASE.json",
       "bytes": 44097,
-      "sha256": "063BE778F9D757E9E8E985312A85724C78BA2D20F0B2D5E9CBB8718BC3A04AE6"
+      "sha256": "AB289124E1D70F8BF0A3998842D9D6C46E8102CCE3513CA4493899288104AB9A"
     },
     {
       "file": "SECURITY.md",
@@ -2767,6 +2767,11 @@
       "file": "tests/test_r54_isolated_upgrade.ps1",
       "bytes": 10239,
       "sha256": "9AD33F322616C9101278FA9F7EA64C733621B19DC5C44B81788B4EF9044BAFEB"
+    },
+    {
+      "file": "tests/test_selective_owned_request.py",
+      "bytes": 5226,
+      "sha256": "A5411A955548AE9CCC4AA867330BE11ADEBE9BCBC433D6AFC4702A449322F79F"
     },
     {
       "file": "tests/test_v431_integrity_hotfix.py",

@@ -1,6 +1,6 @@
 """FreeNet Hub 4: browser-scoped, bounded, explicit control. No system VPN mutation."""
 from __future__ import annotations
-import argparse, concurrent.futures, contextlib, ctypes as C, datetime as dt, hashlib, importlib.util, ipaddress, json, os, pathlib, re, shutil, socket, ssl, subprocess as sp, sys, time, urllib.error, urllib.request, uuid, zipfile
+import argparse, concurrent.futures, contextlib, stat, ctypes as C, datetime as dt, hashlib, importlib.util, ipaddress, json, os, pathlib, re, shutil, socket, ssl, subprocess as sp, sys, time, urllib.error, urllib.request, uuid, zipfile
 from ctypes import wintypes as W
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 APP=ROOT/'app'
@@ -1581,6 +1581,92 @@ def _tailnet_peers():
  return {"ok":True,"peers":peers,"settingsChanged":False}
 
 
+def _read_selective_owned_request(payload):
+ # Select an entry by its enumerated jobs-root identity; never dereference an
+ # arbitrary --payload path. Bind the input bytes to the ONE opened descriptor.
+ limit=16384
+ jobs=ROOT/'jobs'
+ deny=lambda: ValueError('SELECTIVE_REQUEST_NOT_OWNED')
+ if not isinstance(payload,str) or len(payload)>1024:
+  raise deny()
+ def reparse(st):
+  return bool(getattr(st,'st_file_attributes',0)
+              & getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0))
+ def same_inode(a,b):
+  return (a.st_dev,a.st_ino)==(b.st_dev,b.st_ino)
+ try:
+  parent=jobs.lstat()
+  if not stat.S_ISDIR(parent.st_mode) or reparse(parent):
+   raise deny()
+  q=None
+  for entry in jobs.iterdir():
+   if os.path.normcase(str(entry))==os.path.normcase(payload):
+    q=entry
+    break
+  if q is None:
+   raise deny()
+  before=q.lstat()
+  if (not stat.S_ISREG(before.st_mode) or reparse(before)
+      or before.st_nlink!=1 or before.st_size>limit):
+   raise deny()
+  parent_fd=None
+  fd=None
+  try:
+   flags=os.O_RDONLY | getattr(os,'O_CLOEXEC',0) | getattr(os,'O_NONBLOCK',0)
+   flags|=getattr(os,'O_NOFOLLOW',0)
+   if os.name=='nt':
+    # Windows dir_fd is not supported. Recheck both parent and file identity
+    # after opening to reject a replaced pathname or junction/reparse point.
+    fd=os.open(q,flags)
+   else:
+    directory_flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
+    directory_flags|=getattr(os,'O_CLOEXEC',0)
+    parent_fd=os.open(jobs,directory_flags)
+    if not same_inode(parent,os.fstat(parent_fd)):
+     raise deny()
+    fd=os.open(q.name,flags,dir_fd=parent_fd)
+   opened=os.fstat(fd)
+   if (not stat.S_ISREG(opened.st_mode) or reparse(opened)
+       or opened.st_nlink!=1 or not same_inode(before,opened)
+       or opened.st_size>limit or opened.st_size!=before.st_size):
+    raise deny()
+   parts=[]
+   used=0
+   while used<=limit:
+    chunk=os.read(fd,limit+1-used)
+    if not chunk:
+     break
+    used+=len(chunk)
+    parts.append(chunk)
+   after=os.fstat(fd)
+   current=q.lstat()
+   current_parent=jobs.lstat()
+   if (used>limit or used!=opened.st_size
+       or not same_inode(opened,after)
+       or opened.st_size!=after.st_size
+       or opened.st_mtime_ns!=after.st_mtime_ns
+       or opened.st_ctime_ns!=after.st_ctime_ns
+       or not same_inode(opened,current) or reparse(current)
+       or not same_inode(parent,current_parent)
+       or reparse(current_parent)):
+    raise deny()
+   raw=b''.join(parts)
+  finally:
+   if fd is not None:
+    os.close(fd)
+   if parent_fd is not None:
+    os.close(parent_fd)
+ except OSError as exc:
+  raise deny() from exc
+ try:
+  request=json.loads(raw.decode('utf-8-sig'))
+ except (UnicodeError,ValueError) as exc:
+  raise ValueError('SELECTIVE_REQUEST_INVALID') from exc
+ if not isinstance(request,dict):
+  raise ValueError('SELECTIVE_REQUEST_INVALID')
+ return request
+
+
 def dispatch(action,mode,payload):
  if action in ('SelectiveEnable','SelectiveDisable','SelectiveStatus',
                'SelectiveGooglePreset','SelectiveAddSite','SelectiveProbe','SelectiveTailnetPeers'):
@@ -1595,22 +1681,7 @@ def dispatch(action,mode,payload):
    return outcome
   if action != 'SelectiveAddSite' and mode not in ('NODE','WARP','GOOL','CFON','TOR','WEBTUNNEL','OBFS4','TAILNET'):
    raise ValueError('SELECTIVE_LOCAL_OR_AUTHENTICATED_TAILNET_PROVIDER_REQUIRED')
-  # Match CLI identity to a file enumerated from the trusted jobs root.
-  # Never construct an I/O path from --payload (even after resolving it).
-  jobs=ROOT/'jobs'
-  q=None
-  if jobs.is_dir() and not jobs.is_symlink() and isinstance(payload,str) and len(payload)<=1024:
-   for entry in jobs.iterdir():
-    # Windows spelling/case of a resolved directory may differ from the
-    # caller's original path; compare paths using the OS's case semantics.
-    if os.path.normcase(str(entry))==os.path.normcase(payload):
-     q=entry
-     break
-  if q is None or q.is_symlink() or not q.is_file() or q.stat().st_size > 16384:
-   raise ValueError('SELECTIVE_REQUEST_NOT_OWNED')
-  request=read(q,{})
-  if not isinstance(request,dict):
-   raise ValueError('SELECTIVE_REQUEST_INVALID')
+  request=_read_selective_owned_request(payload)
   if action=='SelectiveAddSite':
    return {'ok':True,'host':sr.host_from_url(request.get('url','')),
            'settingsChanged':False}
