@@ -27,8 +27,15 @@ $exe=Join-Path $Root 'FreeNetHub.exe'; $lnk=Join-Path $env:APPDATA 'Microsoft\Wi
 # Never stop other sessions or projects by process name. Fail closed if this
 # exact installation's executable is still running; the owner closes it first.
 $target=[IO.Path]::GetFullPath($exe)
-$active=@(Get-CimInstance Win32_Process -Filter "Name = 'FreeNetHub.exe'" -ErrorAction Stop | Where-Object {
-    $_.ExecutablePath -and
+$observed=@(Get-CimInstance Win32_Process -Filter "Name = 'FreeNetHub.exe'" -ErrorAction Stop)
+# An unreadable process image path is UNKNOWN, not evidence of a foreign
+# installation. A same-named owner target could still be running.
+if(@($observed|Where-Object {
+    [string]::IsNullOrWhiteSpace([string]$_.ExecutablePath)
+}).Count -gt 0){
+    throw 'Refusing rollback: a FreeNetHub process path could not be verified.'
+}
+$active=@($observed|Where-Object {
     [String]::Equals([IO.Path]::GetFullPath([string]$_.ExecutablePath),$target,[StringComparison]::OrdinalIgnoreCase)
 })
 if($active.Count -gt 0){

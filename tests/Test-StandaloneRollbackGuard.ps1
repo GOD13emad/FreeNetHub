@@ -79,6 +79,21 @@ try{
  $other=Start-Process -FilePath $foreignExe -PassThru -WindowStyle Hidden
  Start-Sleep -Milliseconds 350
  Assert (-not $own.HasExited -and -not $other.HasExited) 'both controlled probe processes alive'
+ # Synthetic WMI ambiguity: a process with an unreadable image path can be
+ # our own executable. A rollback must deny without touching either process.
+ function Get-CimInstance {
+   [CmdletBinding()]
+   param([string]$ClassName,[string]$Filter)
+   [pscustomobject]@{ExecutablePath=$null}
+ }
+ $unknownDenied=$false
+ try { & $script -Root $root -Backup $bak|Out-Null }
+ catch { $unknownDenied=([string]$_ -match 'process path could not be verified') }
+ finally { Remove-Item Function:\Get-CimInstance -ErrorAction SilentlyContinue }
+ Assert $unknownDenied 'unreadable same-name process path rejects rollback'
+ Assert ((Get-FileHash -LiteralPath $targetExe -Algorithm SHA256).Hash -eq $oldHash) 'unreadable path denial leaves executable unchanged'
+ $own.Refresh();$other.Refresh()
+ Assert (-not $own.HasExited -and -not $other.HasExited) 'unreadable path denial leaves both processes alive'
  $blocked=$false
  try { & $script -Root $root -Backup $bak|Out-Null }catch{ $blocked=([string]$_ -match 'close the FreeNetHub executable') }
  Assert $blocked 'target process blocks rollback'
@@ -109,7 +124,8 @@ try{
  Remove-Item -LiteralPath (Join-Path $bak 'FreeNet Hub.lnk') -Force
  & $script -Root $root -Backup $bak|Out-Null
  Assert ((Get-FileHash -LiteralPath $link -Algorithm SHA256).Hash -eq $foreignLinkHash) 'foreign shortcut not deleted when backup link absent'
- Write-Output ("ROLLBACK_ROOT_GUARD_PASS {0}/21; direct backup and file guards; foreign process and shortcut preserved" -f $checks)
+ if($checks -ne 24){throw ('GUARD_TEST_COUNT_MISMATCH '+$checks)}
+ Write-Output ("ROLLBACK_ROOT_GUARD_PASS {0}/24; direct backup and file guards; foreign process and shortcut preserved" -f $checks)
 }finally{
  if($own){try{$own.Refresh();if(-not $own.HasExited){$own.Kill();[void]$own.WaitForExit(2500)}}catch{}}
  if($other){try{$other.Refresh();if(-not $other.HasExited){$other.Kill();[void]$other.WaitForExit(2500)}}catch{}}
