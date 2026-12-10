@@ -10,8 +10,8 @@
     },
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 39898,
-      "sha256": "185402BE616C739B9916F16179BF454727B0B04AC845A8C636D19D467278DEDA"
+      "bytes": 40045,
+      "sha256": "57BA68ED7F1E54D82EC58A489EDAD2AF0014EE53A31FB782BD37E1F047D1CFE1"
     },
     {
       "file": ".github/workflows/r54-isolated-acceptance.yml",
@@ -1889,16 +1889,6 @@
       "sha256": "720B3CCA93C9FAF983463D0CE8CF3F305896300D5797F9335B9703CAC2D4C509"
     },
     {
-      "file": "tests/ShellLaunchContractTest.cs",
-      "bytes": 3390,
-      "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
-    },
-    {
-      "file": "tests/Test-ShellLaunchContract.ps1",
-      "bytes": 1263,
-      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
-    },
-    {
       "file": "tests/archive/build_r37_product_installer_SUPERSEDED_20260929.ps1",
       "bytes": 2123,
       "sha256": "457AD7A825963B19F3EE639976BE5D897F8D30D86C7715BF18124AC1C365B432"
@@ -2584,6 +2574,21 @@
       "sha256": "EE22F6075F9D7876EBD1543B258DB36798F8BB66533AB5B9FB8C4BF83E089723"
     },
     {
+      "file": "tests/ShellLaunchContractTest.cs",
+      "bytes": 3390,
+      "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
+    },
+    {
+      "file": "tests/Test-ShellLaunchContract.ps1",
+      "bytes": 1263,
+      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
+    },
+    {
+      "file": "tests/Test-StandaloneRollbackGuard.ps1",
+      "bytes": 7920,
+      "sha256": "279C9E191D83B2EAA0C435A7070AC76A1FD74D88345F74359522BEB4D319BD97"
+    },
+    {
       "file": "tests/test_android_ci_hierarchy_wait.py",
       "bytes": 1236,
       "sha256": "86E29B9C4DAC857819A196E4DDD31FB4F49E173DA3B15BE3B46FCDD4F5769753"
@@ -3001,7 +3006,7 @@
     {
       "file": "windows/standalone/MANIFEST.json",
       "bytes": 2871,
-      "sha256": "9283752A5D06AB64D4A4A8D7B83D65510914DDBD8E5E1F0D742AC653E2B218EB"
+      "sha256": "2038C86E0C4076F89195B9DC1D674483C225ADC5435F424A9C90D3023C3CCFAB"
     },
     {
       "file": "windows/standalone/README_FA.md",
@@ -3010,8 +3015,8 @@
     },
     {
       "file": "windows/standalone/Rollback-FreeNetHubShell.ps1",
-      "bytes": 1041,
-      "sha256": "B851F60BDD759E068359E51003F41529E6D911321D8B1F896BFFCBDC4182B9E1"
+      "bytes": 3859,
+      "sha256": "8E09294B74E44D34DED719937B1D0FDA20B964B3736428E287C9B52EC653B1F9"
     },
     {
       "file": "windows/standalone/RUNTIME_ACCEPTANCE.json",
