@@ -2585,8 +2585,8 @@
     },
     {
       "file": "tests/Test-StandaloneRollbackGuard.ps1",
-      "bytes": 7920,
-      "sha256": "279C9E191D83B2EAA0C435A7070AC76A1FD74D88345F74359522BEB4D319BD97"
+      "bytes": 8875,
+      "sha256": "EC16AF46896A10161A9A799FFCF1820AB6A613ED03AE08A82CDBDC45F2638360"
     },
     {
       "file": "tests/test_android_ci_hierarchy_wait.py",
@@ -3006,7 +3006,7 @@
     {
       "file": "windows/standalone/MANIFEST.json",
       "bytes": 2871,
-      "sha256": "2038C86E0C4076F89195B9DC1D674483C225ADC5435F424A9C90D3023C3CCFAB"
+      "sha256": "DC4B45EE40E646A28AFDD95DCBAF9FBFD354FCD197BA8F598FB395582E676CE6"
     },
     {
       "file": "windows/standalone/README_FA.md",
@@ -3015,8 +3015,8 @@
     },
     {
       "file": "windows/standalone/Rollback-FreeNetHubShell.ps1",
-      "bytes": 3859,
-      "sha256": "8E09294B74E44D34DED719937B1D0FDA20B964B3736428E287C9B52EC653B1F9"
+      "bytes": 4181,
+      "sha256": "E840AE41D30A9DDC6BE0D760DF24D0F3CD9541E3FB0ADC908D32B8CF7EDE1D3E"
     },
     {
       "file": "windows/standalone/RUNTIME_ACCEPTANCE.json",
