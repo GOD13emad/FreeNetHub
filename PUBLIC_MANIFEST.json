@@ -10,8 +10,8 @@
     },
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 39874,
-      "sha256": "BEBC784073388AA24C010503B46BCA575DD06DFA309B73BCB1246909DA7DA09E"
+      "bytes": 40046,
+      "sha256": "827AD3F87D5052F2A63EAA451D11760DC8F5946D59905AC57B2D05F8C2EEB26E"
     },
     {
       "file": ".github/workflows/r54-isolated-acceptance.yml",
