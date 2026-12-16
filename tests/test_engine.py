@@ -780,6 +780,22 @@ Network Destination        Netmask          Gateway       Interface  Metric
   for allowed in E.PORTS:
    self.assertEqual(E.trusted_engine_mode(allowed),allowed)
 
+
+ def test_trusted_job_id_canonical_uuid_no_external_path(self):
+  valid=('0'*32,'f'*32,'0123456789abcdef0123456789abcdef')
+  for name in valid:
+   result=E.trusted_job_id(name)
+   self.assertEqual(result,name)
+   self.assertRegex(result,r'^[0-9a-f]{32} suite=unittest.defaultTestLoader.loadTestsFromTestCase(Unit);result=unittest.TextTestRunner(verbosity=2).run(suite)
+ E.write(R/'evidence'/'unit_tests.json',{'utc':E.now(),'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'skipped':len(result.skipped),'scope':'Unit validation, ownership and bounded native child; no product tunnel start','success':result.wasSuccessful()})
+ raise SystemExit(0 if result.wasSuccessful() else 1)
+)
+  for bad in ('','../outside','a'*31,'a'*33,'a'*31+'/','a'*31+'\\',
+              'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','%2F'+'a'*29,
+              None,7,{'job':'a'*32}):
+   with self.assertRaisesRegex(ValueError,'BAD_JOB'):
+    E.trusted_job_id(bad)
+
 if __name__=='__main__':
  suite=unittest.defaultTestLoader.loadTestsFromTestCase(Unit);result=unittest.TextTestRunner(verbosity=2).run(suite)
  E.write(R/'evidence'/'unit_tests.json',{'utc':E.now(),'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'skipped':len(result.skipped),'scope':'Unit validation, ownership and bounded native child; no product tunnel start','success':result.wasSuccessful()})
