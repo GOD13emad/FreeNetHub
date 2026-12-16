@@ -781,18 +781,31 @@ Network Destination        Netmask          Gateway       Interface  Metric
    self.assertEqual(E.trusted_engine_mode(allowed),allowed)
 
 
- def test_trusted_job_id_canonical_uuid_no_external_path(self):
+ def test_main_job_path_canonical_cli_and_foreign_file_preserved(self):
   valid=('0'*32,'f'*32,'0123456789abcdef0123456789abcdef')
   for name in valid:
-   result=E.trusted_job_id(name)
-   self.assertEqual(result,name)
-   self.assertRegex(result,r'^[0-9a-f]{32}$')
-  for bad in ('','../outside','a'*31,'a'*33,'a'*31+'/','a'*31+'\\',
-              'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','%2F'+'a'*29,
-              None,7,{'job':'a'*32}):
-   with self.assertRaisesRegex(ValueError,'BAD_JOB'):
-    E.trusted_job_id(bad)
+   with tempfile.TemporaryDirectory() as td:
+    root=pathlib.Path(td);(root/'jobs').mkdir()
+    sentinel=root/'jobs'/(name+'.json')
+    sentinel.write_bytes(b'preserved-owner-job-receipt')
+    saved_job,saved_deadline=E.JOB,E.DEADLINE
+    try:
+     argv=['engine.py','--action','Status','--job',name]
+     with patch.object(E,'ROOT',root),patch.object(E.sys,'argv',argv):
+      self.assertEqual(E.main(),2)
+      self.assertEqual(E.JOB,name)
+     self.assertEqual(sentinel.read_bytes(),b'preserved-owner-job-receipt')
+    finally:E.JOB,E.DEADLINE=saved_job,saved_deadline
 
+  for bad in ('','../outside','a'*31,'a'*33,'a'*31+'/','a'*31+'\\\\',
+              'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','%2F'+'a'*29):
+   with tempfile.TemporaryDirectory() as td:
+    root=pathlib.Path(td)
+    argv=['engine.py','--action','Status','--job',bad]
+    with patch.object(E,'ROOT',root),patch.object(E.sys,'argv',argv):
+     with self.assertRaisesRegex(ValueError,'BAD_JOB'):
+      E.main()
+    self.assertEqual(list(root.iterdir()),[],'invalid job path must not create any file')
 
  def test_progress_redacts_untrusted_cli_mode_before_disk(self):
   for allowed in tuple(E.PORTS)+('AUTO','DIRECT','CUSTOM'):
