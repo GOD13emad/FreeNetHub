@@ -279,7 +279,7 @@ Network Destination        Netmask          Gateway       Interface  Metric
    E.write(root/'data'/'nodes.json',{'schema':1,'selected':'n1','nodes':[{'id':'n1','name':'old','protocol':'vless','server':'example.com','port':443,'raw':'vless://example','favorite':False,'pinned':False,'rating':0,'tags':[],'note':'','source':'unit'}]})
    with patch.object(E,'ROOT',root):
     r=E.dispatch('NodePin','NODE','n1');self.assertTrue(r['pinned']);self.assertTrue(E.node_store()['nodes'][0]['pinned'])
-    meta=root/'jobs'/'node-meta-unit.json';E.write(meta,{'id':'n1','name':'Home SG','note':'stable','tags':['home','sg'],'rating':4})
+    meta=root/'jobs'/('node-meta-'+E.uuid.uuid4().hex+'.json');E.write(meta,{'id':'n1','name':'Home SG','note':'stable','tags':['home','sg'],'rating':4})
     r=E.dispatch('NodeMeta','NODE',str(meta));self.assertEqual(r['node']['name'],'Home SG');self.assertEqual(r['node']['rating'],4);self.assertFalse(meta.exists())
     E.node_record_test('n1',{'healthy':True,'country':'SG','ip':'203.0.113.9','seconds':0.2,'error':'','checked':'2026-09-28T00:00:00Z'})
     pub=E.node_public_rows()[0];self.assertEqual(pub['history'][-1]['country'],'SG');self.assertNotIn('ip',pub['history'][-1]);self.assertEqual(pub['tags'],['home','sg'])
