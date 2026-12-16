@@ -77,15 +77,18 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
     # only from the *separately SHA-pinned*, fully verified development ledger;
     # it is restamped solely in this disposable, never-public R57 staging tree.
     delta = source_root / "SECURITY_SOURCE_DELTA.json"
-    engine_delta = None
+    security_deltas = {}
     if delta.is_file():
         from verify_security_source_delta import verify_delta
         verify_delta()
         ledger = parse_json(delta)
-        candidates = [r for r in ledger["files"] if r["file"] == "app/engine.py"]
-        if len(candidates) != 1:
-            raise ValueError("R57_SECURITY_ENGINE_DELTA_UNSEALED")
-        engine_delta = candidates[0]
+        # Bind exactly the engine and UI included in this new *unreleased*
+        # candidate. No historic R53 manifest or shipped R40 EXE is rewritten.
+        for filename in ("app/engine.py", "app/FreeNetHub.ps1"):
+            candidates = [r for r in ledger["files"] if r["file"] == filename]
+            if len(candidates) != 1:
+                raise ValueError("R57_SECURITY_SOURCE_DELTA_UNSEALED_" + filename)
+            security_deltas[filename.removeprefix("app/")] = candidates[0]
 
     stage_created = False
     fd, temp_tar = tempfile.mkstemp(prefix="fnh-r57-source-", suffix=".tar", dir=dest_parent)
@@ -107,11 +110,12 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
         for row in staged_manifest["code"]:
             file = destination / "app" / str(row["file"])
             blob = file.read_bytes()
-            if engine_delta is not None and row["file"] == "engine.py":
-                # This new R57 installer must bind its own staged engine bytes;
-                # never mutate app/manifest.json or RELEASE.json at R53 source.
-                if (len(blob), sha(blob)) != (engine_delta["bytes"], engine_delta["sha256"]):
-                    raise ValueError("R57_SECURITY_ENGINE_SOURCE_DELTA_MISMATCH")
+            if row["file"] in security_deltas:
+                # Every previously changed executable app source is attested
+                # by exact SHA256/bytes independently of frozen R53 identity.
+                attested = security_deltas[row["file"]]
+                if (len(blob), sha(blob)) != (attested["bytes"], attested["sha256"]):
+                    raise ValueError("R57_SECURITY_SOURCE_DELTA_MISMATCH_" + row["file"])
                 row["bytes"] = len(blob)
                 row["sha256"] = sha(blob)
                 row["sourceSha256"] = sha(blob)
@@ -139,8 +143,9 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
         staged_release["installerStatus"] = "R57_ISOLATED_CANDIDATE_FOR_CI_ONLY"
         staged_release["installerSha256"] = None
         staged_release["appManifestSha256"] = sha(stage_app.read_bytes())
-        if engine_delta is not None:
-            staged_release["engineSha256"] = engine_delta["sha256"]
+        if security_deltas:
+            staged_release["engineSha256"] = security_deltas["engine.py"]["sha256"]
+            staged_release["uiSha256"] = security_deltas["FreeNetHub.ps1"]["sha256"]
         staged_release["windowsSelectiveSourceCandidate"]["status"] = "ISOLATED_R57_CANDIDATE_NOT_PUBLIC"
         staged_release["windowsSelectiveSourceCandidate"]["installer"] = "PENDING_EXACT_BINARY_FRESH_UPGRADE_ROLLBACK"
         staged_release["windowsSelectiveSourceCandidate"]["sourceHeadSha"] = expected_sha
@@ -175,7 +180,8 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
             "sourceSHA": expected_sha, "version": VERSION, "revision": REVISION,
             "installer": INSTALLER, "publicRelease": False, "publisherSigned": False,
             "shellBinaryStatus": "FROZEN_R40_SOURCE_FIX_NOT_IN_EXE_NO_PROMOTE",
-            "securityEngineStaged": engine_delta is not None,
+            "securityEngineStaged": "engine.py" in security_deltas,
+            "securityUiStaged": "FreeNetHub.ps1" in security_deltas,
             "immutableHelperSha256": PINNED_HELPER,
             "appManifestSha256": sha(stage_app.read_bytes()),
             "releaseSha256": sha((destination / "RELEASE.json").read_bytes()),
