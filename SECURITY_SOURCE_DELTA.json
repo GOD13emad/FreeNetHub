@@ -14,9 +14,14 @@
       "sha256": "E4F0CD626D3413BA2B66B07A866087E6DEE92E5EE138095C98EA5CCE213B922D"
     },
     {
+      "file": "app/FreeNetHub.ps1",
+      "bytes": 117602,
+      "sha256": "8C5A1A0447119C1EF19A0AAD8ED1C763BE4536B765F2E5C901B61849AF4AE61F"
+    },
+    {
       "file": "app/engine.py",
-      "bytes": 123968,
-      "sha256": "663D5448737AAC8E717464FA83FAD604411A85BDE6BB27625B01763297186D50"
+      "bytes": 124264,
+      "sha256": "105D598107ECB20C59F41E82EBF27A248CB03F35CF0CD3E2608D9210881BC0CE"
     },
     {
       "file": "tests/Build-R57HardenedShell.ps1",
@@ -40,8 +45,8 @@
     },
     {
       "file": "tests/test_engine.py",
-      "bytes": 79210,
-      "sha256": "C71225B7790389985FE402BF6EEF3AFA47216437A80DB1F1B7646E8FCF2AA606"
+      "bytes": 80076,
+      "sha256": "F7A8183238045DA1447BEA2262E35C71FF77174B88EF08A8884C4BC8C9490AD0"
     },
     {
       "file": "tests/test_windows_r57_isolated.ps1",
