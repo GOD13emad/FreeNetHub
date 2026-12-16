@@ -21,6 +21,21 @@ class JobFileSourceTests(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
+    def test_provider_mode_is_reconstructed_from_program_owned_literals(self):
+        for original in tuple(E.PORTS)+("AUTO","DIRECT","CUSTOM","CONSOLE","CHATGPT"):
+            self.assertEqual(E.trusted_dispatch_mode(original),original)
+        for malformed in ("../WARP","NODE/..","node","WARP ","CONSOLE" + chr(0),
+                          "NODE" + chr(92) + "other", "", None, 4):
+            with self.subTest(mode=malformed):
+                with self.assertRaises(ValueError):
+                    E.trusted_dispatch_mode(malformed)
+        engine_source=(ROOT/"app"/"engine.py").read_text(encoding="utf-8")
+        self.assertIn("mode=trusted_dispatch_mode(ns.mode)",engine_source)
+        self.assertIn("dispatch(ns.action,mode,ns.payload)",engine_source)
+        self.assertNotIn("dispatch(ns.action,ns.mode,ns.payload)",engine_source)
+        self.assertIn("progress('در حال انجام درخواست','AUTO')",engine_source)
+        self.assertNotIn("progress('در حال انجام درخواست',mode)",engine_source)
+
     def test_exact_random_file_identity_for_four_action_kinds(self):
         for action,prefix,ext in (
             ("Import","bridge-import-",".txt"),

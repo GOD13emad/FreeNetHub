@@ -20,8 +20,8 @@
     },
     {
       "file": "app/engine.py",
-      "bytes": 125490,
-      "sha256": "C1FA468ED4FFB5E6A814D89DBCA240A0495EBD12B7B165612947C06E67C5A3CA"
+      "bytes": 125939,
+      "sha256": "A39B382738ABA29D8D17F8285E0CD7AFE907E7FFF51550D5F72CCFCFD7339FE2"
     },
     {
       "file": "tests/Build-R57HardenedShell.ps1",
@@ -55,8 +55,8 @@
     },
     {
       "file": "tests/test_job_payload_trust.py",
-      "bytes": 5446,
-      "sha256": "0F33E1F438604F7CF67D88CC919256D072899D7B9F4E56E80B41E2CB6E514C87"
+      "bytes": 6488,
+      "sha256": "D494894FFF351C687DC59ED602B27EC567E6643095CF4F9D5ADFBEC1550F238F"
     },
     {
       "file": "tests/test_r21_historical_paths.py",
