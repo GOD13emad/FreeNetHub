@@ -2045,11 +2045,12 @@ def dispatch(action,mode,payload):
 
 
 def trusted_job_id(raw):
- # Canonical UUID hex is a fresh fixed-width numeric representation, not a
- # caller-supplied path component. Preserve the legacy strict lowercase CLI.
+ # Normalize the existing strict job identity via an integer and
+ # regenerate exactly 32 hexadecimal digits; no caller path bytes survive.
+ # Avoid treating a user job identifier as a newly created secret UUID.
  if type(raw) is not str or not re.fullmatch('[a-f0-9]{32}',raw):
   raise ValueError('BAD_JOB')
- return uuid.UUID(hex=raw).hex
+ return format(int(raw,16),'032x')
 
 def main():
  global JOB,DEADLINE
