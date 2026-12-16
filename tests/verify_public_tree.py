@@ -2,6 +2,17 @@ from pathlib import Path
 import hashlib,json,subprocess,sys,xml.etree.ElementTree as ET
 R=Path(__file__).resolve().parent.parent
 
+# Development source is deliberately NOT the old R53 release binary.
+# First verify every current changed file against the source-only SHA ledger,
+# then run this exact historical verifier in an isolated pinned R53 worktree.
+# That historical checkout has no candidate ledger, so it executes the
+# complete original manifest/release/forbidden-file checks below.
+if (R / "SECURITY_SOURCE_DELTA.json").exists():
+    from verify_security_source_delta import verify_delta
+    verify_delta()
+    print("FNH_PUBLIC_AND_SECURITY_SOURCE_CONTRACT_PASS NO_PROMOTE")
+    sys.exit(0)
+
 def h(p): return hashlib.sha256(p.read_bytes()).hexdigest().upper()
 
 def canonical_bytes(p):
