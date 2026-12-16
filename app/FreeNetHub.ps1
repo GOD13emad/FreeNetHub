@@ -11,6 +11,13 @@ New-Item -ItemType Directory -Path (Join-Path $script:Root 'logs'),(Join-Path $s
 
 $script:Task=$null;$script:GatewayTask=$null;$script:GatewayJob='';$script:GatewayAction='';$script:Lease=$null;$script:Timer=$null;$script:Tray=$null;$script:AppIcon=$null;$script:CurrentMode='';$script:DesiredMode='';$script:ConnectionScope='BROWSER';$script:FullSystemActive=$false;$script:Health=$null;$script:Last=$null;$script:C=@{};$script:Tick=0;$script:Failures=0;$script:Repairs=0;$script:NodeConnectAfterSelect=$false;$script:NodeRows=@();$script:NodeSelected='';$script:NodeGridSortKey='';$script:NodeGridSortDescending=$false;$script:AllowClose=$false;$script:ShellHosted=($env:FREENETHUB_SHELL_HOST -eq '1');$script:SmokeVerifyMode=$(if($Smoke){[string]$env:FREENETHUB_SMOKE_VERIFY_MODE}else{''});$script:StartupUpdateChecked=$false;$script:StartupUpdateDue=[DateTime]::UtcNow.AddSeconds(12)
 
+function Job-Digest([string]$id){
+ if($id -cnotmatch '^[a-f0-9]{32}$'){throw 'BAD_JOB_IDENTITY'}
+ $sha=[Security.Cryptography.SHA256]::Create()
+ try{return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes($id)))).Replace('-','')}
+ finally{$sha.Dispose()}
+}
+
 function Read-Json([string]$p){if(!(Test-Path -LiteralPath $p)){return $null};if((Get-Item $p).Length -gt 4194304){throw 'RESULT_TOO_LARGE'};Get-Content -LiteralPath $p -Raw -Encoding utf8|ConvertFrom-Json -AsHashtable}
 
 function Write-Json([string]$p,$v){$t=$p+'.'+[guid]::NewGuid().ToString('N')+'.tmp';[IO.File]::WriteAllText($t,($v|ConvertTo-Json -Depth 18),[Text.UTF8Encoding]::new($false));[IO.File]::Move($t,$p,$true)}
@@ -1186,13 +1193,23 @@ $script:C.BridgeObfsTest.Add_Click({Start-ProviderBenchmark 'OBFS4'});$script:C.
 
     $p=Join-Path $script:Root ('jobs\'+$script:Job+'.progress.json');$s=Read-Json $p
 
-    if($s -and $s.job -eq $script:Job -and !$script:Cancelled){$script:C.StatusDetail.Text=$s.message}
+    if($s -and !$script:Cancelled){
+     $validProgress=$false
+     if($s.ContainsKey('jobSha256')){$validProgress=([string]$s['jobSha256'] -ceq (Job-Digest $script:Job))}
+     elseif($s.ContainsKey('job')){$validProgress=([string]$s['job'] -ceq $script:Job)}
+     if($validProgress){$script:C.StatusDetail.Text=$s.message}
+    }
 
     if($script:Task.HasExited){
 
      $ec=$script:Task.ExitCode;$script:Task.Dispose();$script:Task=$null;$r=Read-Json (Join-Path $script:Root ('jobs\'+$script:Job+'.json'))
 
-     if(!$r -or $r.job -ne $script:Job -or $r.action -ne $script:Action -or $r.exit -ne $ec){$r=@{exit=1;result=@{error='RESULT_PROTOCOL_MISMATCH'};action=$script:Action}}
+     $resultJobMatch=$false
+     if($r){
+      if($r.ContainsKey('jobSha256')){$resultJobMatch=([string]$r['jobSha256'] -ceq (Job-Digest $script:Job))}
+      elseif($r.ContainsKey('job')){$resultJobMatch=([string]$r['job'] -ceq $script:Job)}
+     }
+     if(!$r -or !$resultJobMatch -or $r.action -ne $script:Action -or $r.exit -ne $ec){$r=@{exit=1;result=@{error='RESULT_PROTOCOL_MISMATCH'};action=$script:Action}}
 
      $script:Last=$r;$script:C.Details.Text=(Sanitize $r)|ConvertTo-Json -Depth 16
      if($r.action -eq 'SelectiveTailnetPeers'){
