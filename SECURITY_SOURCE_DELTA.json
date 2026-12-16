@@ -19,6 +19,11 @@
       "sha256": "B8246E78CA5BBC346BD13C018A2768FB532BFBE93908FEDC932CB8B6BF91FBF9"
     },
     {
+      "file": "tests/prepare_r57_tailnet_cfon_candidate.py",
+      "bytes": 10063,
+      "sha256": "BCF71276CB59E188EA0373B4554721353188529361EE43E3BB7B36949F6D5DAD"
+    },
+    {
       "file": "tests/ShellLaunchContractTest.cs",
       "bytes": 3390,
       "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
