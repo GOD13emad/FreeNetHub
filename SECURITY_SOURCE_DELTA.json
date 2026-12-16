@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "baseCommit": "4b7f60b473f5e432b3ba6004b85c09b5223e0bde",
+  "status": "UNRELEASED_SECURITY_SOURCE_ONLY",
+  "files": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "bytes": 40949,
+      "sha256": "EDA278739CACEBF5ED155098502B6B6A26062B940E2EB3C9E20DF086238E769D"
+    },
+    {
+      "file": "app/engine.py",
+      "bytes": 123234,
+      "sha256": "B8246E78CA5BBC346BD13C018A2768FB532BFBE93908FEDC932CB8B6BF91FBF9"
+    },
+    {
+      "file": "tests/ShellLaunchContractTest.cs",
+      "bytes": 3390,
+      "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
+    },
+    {
+      "file": "tests/Test-ShellLaunchContract.ps1",
+      "bytes": 1263,
+      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
+    },
+    {
+      "file": "tests/test_engine.py",
+      "bytes": 77311,
+      "sha256": "D84FA53FEF2F8405FEAF24B7D6BD20C455D67D255EC5E8C6FF683DBB7C52B4D5"
+    },
+    {
+      "file": "tests/verify_public_tree.py",
+      "bytes": 6184,
+      "sha256": "2DCA1F0F0EEA6A4B9465018FA9697E52D5F73C3E50B7C3CA0F417218926927C9"
+    },
+    {
+      "file": "tests/verify_security_source_delta.py",
+      "bytes": 5918,
+      "sha256": "B5C777E32EF9C732BDEB57F6FA0D563AA04B71D05CB93A5B6FE2F9FD1BC50AA0"
+    },
+    {
+      "file": "windows/standalone/FreeNetHubShell.cs",
+      "bytes": 18228,
+      "sha256": "252D2EDD0C6B2F767A4F0241837D4DE424B8749E247AB091D3599F6239D3E135"
+    }
+  ]
+}
