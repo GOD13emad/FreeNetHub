@@ -2044,18 +2044,13 @@ def dispatch(action,mode,payload):
  raise ValueError('ACTION_NOT_ALLOWED')
 
 
-def trusted_job_id(raw):
- # Normalize the existing strict job identity via an integer and
- # regenerate exactly 32 hexadecimal digits; no caller path bytes survive.
- # Avoid treating a user job identifier as a newly created secret UUID.
- if type(raw) is not str or not re.fullmatch('[a-f0-9]{32}',raw):
-  raise ValueError('BAD_JOB')
- return format(int(raw,16),'032x')
-
 def main():
  global JOB,DEADLINE
  a=argparse.ArgumentParser();a.add_argument('--action',required=True);a.add_argument('--mode',default='AUTO');a.add_argument('--job',required=True);a.add_argument('--payload',default='');a.add_argument('--budget',type=int,default=240);ns=a.parse_args()
- JOB=trusted_job_id(ns.job);DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
+ # Reject untrusted path fragments; retain only a freshly formatted
+ # 32-character numeric hexadecimal representation of the old UI job ID.
+ if not re.fullmatch('[a-f0-9]{32}',ns.job):raise ValueError('BAD_JOB')
+ JOB=f'{int(ns.job,16):032x}';DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
  if result_file.exists():return 2
  lock=None;result={};code=0
  try:
