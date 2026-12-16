@@ -40,8 +40,8 @@
     },
     {
       "file": "tests/prepare_r57_tailnet_cfon_candidate.py",
-      "bytes": 10063,
-      "sha256": "BCF71276CB59E188EA0373B4554721353188529361EE43E3BB7B36949F6D5DAD"
+      "bytes": 10643,
+      "sha256": "6EEBAF536E4DAC4DF461A937FA586F3E8D9C8E41B488436DF72B14D5725F0C34"
     },
     {
       "file": "tests/test_engine.py",
