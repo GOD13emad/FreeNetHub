@@ -80,6 +80,12 @@ function SmokeUI([string]$folder){
 $source=Read-Json (Join-Path $StageRoot 'R57_ISOLATED_BUILD_SOURCE.json')
 Require ($source.sourceSHA -eq $ExpectedSourceSha) 'R57_SOURCE_SHA_UNVERIFIED'
 Require ($source.version -eq '4.3.13') 'R57_STAGE_VERSION_UNEXPECTED'
+Require ($source.shellBinaryStatus -ceq 'CI_NATIVE_CSC_HARDENED_SHELL_NOT_PUBLIC') 'R57_HARDENED_NATIVE_BINARY_NOT_ATTESTED'
+Require ($source.shellSourceSha256 -match '^[A-F0-9]{64}$' -and $source.shellBinarySha256 -match '^[A-F0-9]{64}$') 'R57_SHELL_SOURCE_OR_BINARY_DIGEST_NOT_ATTESTED'
+Require ($source.shellBinarySha256 -cne $source.historicalShellSha256) 'R57_OLD_SHELL_BINARY_WAS_REUSED'
+Require ((Digest (Join-Path $StageRoot 'windows\standalone\FreeNetHub.exe')) -ceq [string]$source.shellBinarySha256) 'R57_STAGED_SHELL_BINARY_SHA_MISMATCH'
+$stagedRelease=Read-Json (Join-Path $StageRoot 'RELEASE.json')
+Require ($stagedRelease.desktopShellSha256 -ceq $source.shellBinarySha256 -and $stagedRelease.shellSourceSha256 -ceq $source.shellSourceSha256) 'R57_RELEASE_SHELL_BINARY_NOT_PINNED'
 $installer=Join-Path $StageRoot 'delivery\release_candidate_v4.3.13\FreeNetHub_4.3.13_R57_SELECTIVE_Setup.exe'
 Require (Test-Path -LiteralPath $installer -PathType Leaf) 'R57_INSTALLER_FILE_MISSING'
 $sha=Digest $installer
@@ -91,6 +97,7 @@ $upgrade=Join-Path $env:RUNNER_TEMP 'fnh-r57-selective-upgrade'
 
 Install $installer $fresh
 AssertVersion $fresh '4.3.13' '4.3.13-r57-tailnet-cfon-selective-routing'
+Require ((Digest (Join-Path $fresh 'FreeNetHub.exe')) -ceq [string]$source.shellBinarySha256) 'R57_FRESH_INSTALLED_SHELL_NOT_HARDENED_BINARY'
 Require ((UserProxySnapshot) -eq $baseline) 'R57_FRESH_INSTALL_MUTATED_USER_PROXY'
 SmokeUI $fresh
 Require ((UserProxySnapshot) -eq $baseline) 'R57_UI_LAUNCH_MUTATED_USER_PROXY'
@@ -123,6 +130,7 @@ $nodesSHA=Digest $nodesFile
 
 Upgrade $installer $upgrade
 AssertVersion $upgrade '4.3.13' '4.3.13-r57-tailnet-cfon-selective-routing'
+Require ((Digest (Join-Path $upgrade 'FreeNetHub.exe')) -ceq [string]$source.shellBinarySha256) 'R57_UPGRADED_SHELL_NOT_HARDENED_BINARY'
 Require ((Digest $settingsFile) -eq $settingsSHA -and (Digest $nodesFile) -eq $nodesSHA) 'R57_UPGRADE_DID_NOT_PRESERVE_PRIVATE_STATE'
 Require ((UserProxySnapshot) -eq $baseline) 'R57_UPGRADE_CHANGED_SYSTEM_PROXY'
 AssertNoSelectiveListener
@@ -132,6 +140,7 @@ Write-Output 'R53_TO_R57_UPGRADE_PRIVATE_SETTINGS_AND_NO_AUTO_TUNNEL_PASS'
 # independently SHA256-pinned public R53, no user machine involved.
 Upgrade $old $upgrade
 AssertVersion $upgrade '4.3.9' '4.3.9-r53-inno-root-guard'
+Require ((Digest (Join-Path $upgrade 'FreeNetHub.exe')) -ceq [string]$source.historicalShellSha256) 'R57_ROLLBACK_SHELL_NOT_HISTORICAL_BINARY'
 Require ((Digest $settingsFile) -eq $settingsSHA -and (Digest $nodesFile) -eq $nodesSHA) 'R57_EXPLICIT_ROLLBACK_LOST_PRIVATE_DATA'
 Require ((UserProxySnapshot) -eq $baseline) 'R57_ROLLBACK_CHANGED_SYSTEM_PROXY'
 AssertNoSelectiveListener
@@ -146,6 +155,10 @@ $receipt=[ordered]@{
   r53InstallerSha256=(Digest $old)
   sourceVersion=$source.version
   codeHashValidation='PASS_FRESH_UPGRADE_ROLLBACK'
+  hardenedShellBinary='PASS'
+  hardenedShellBinarySha256=[string]$source.shellBinarySha256
+  hardenedShellSourceSha256=[string]$source.shellSourceSha256
+  historicalShellSha256=[string]$source.historicalShellSha256
   freshUiLaunch='PASS'
   versionedUpgrade='PASS'
   exactRollback='PASS'
