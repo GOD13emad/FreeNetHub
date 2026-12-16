@@ -1607,6 +1607,44 @@ def _tailnet_peers():
  return {"ok":True,"peers":peers,"settingsChanged":False}
 
 
+def trusted_ui_payload_file(action,raw):
+ # UI file-dialog selections are staged once in ROOT/jobs by the caller;
+ # the worker never reads or deletes arbitrary CLI-supplied filesystem paths.
+ # Decode the 128-bit random file identity into a number, then reconstruct
+ # an owned canonical leaf. No caller path fragment survives as a file target.
+ jobs=ROOT/'jobs'
+ if jobs.is_symlink() or not jobs.is_dir():raise ValueError('JOB_SPOOL_NOT_TRUSTED')
+ if action=='Settings':
+  owned=jobs/'settings-request.json'
+  if raw not in (str(owned),'jobs/settings-request.json',r'jobs\\settings-request.json'):
+   raise ValueError('JOB_REQUEST_SOURCE_NOT_CANONICAL')
+ else:
+  identities={'Import':('bridge-import-','.txt'),
+              'NodeMeta':('node-meta-','.json'),
+              'NodeImport':('node-import-','.txt'),
+              'NodeImportUrl':('node-sub-','.json')}
+  if action not in identities or not isinstance(raw,str):
+   raise ValueError('JOB_REQUEST_KIND_INVALID')
+  prefix,suffix=identities[action]
+  root=str(jobs)+os.sep
+  if raw.startswith(root):
+   leaf=raw[len(root):]
+  elif raw.startswith('jobs/'):
+   leaf=raw[5:]
+  elif raw.startswith('jobs\\'):
+   leaf=raw[5:]
+  else:
+   raise ValueError('JOB_REQUEST_SOURCE_NOT_CANONICAL')
+  match=re.fullmatch(re.escape(prefix)+r'([0-9a-f]{32})'+re.escape(suffix),leaf)
+  if not match:raise ValueError('JOB_REQUEST_SOURCE_NOT_CANONICAL')
+  canonical=format(int(match.group(1),16),'032x')
+  owned=jobs/(prefix+canonical+suffix)
+  if raw not in (str(owned),'jobs/'+owned.name,'jobs\\'+owned.name):
+   raise ValueError('JOB_REQUEST_SOURCE_NOT_CANONICAL')
+ if owned.is_symlink():
+  raise ValueError('JOB_REQUEST_SYMLINK_NOT_TRUSTED')
+ return owned
+
 def dispatch(action,mode,payload):
  if action in ('SelectiveEnable','SelectiveDisable','SelectiveStatus',
                'SelectiveGooglePreset','SelectiveAddSite','SelectiveProbe','SelectiveTailnetPeers'):
@@ -1642,7 +1680,7 @@ def dispatch(action,mode,payload):
   return sr.enable(request.get('domains',''),PORTS[mode],mode)
  if action=='Inventory':return inventory()
  if action=='Settings':
-  new=validate_settings(read(payload));write(ROOT/'settings.json',new);return {'saved':True,'settings':new}
+  new=validate_settings(read(trusted_ui_payload_file('Settings',payload)));write(ROOT/'settings.json',new);return {'saved':True,'settings':new}
  if action=='Connect':
   candidates=connect_candidates(mode);failed=[]
   if 'NODE' in candidates:
@@ -1848,8 +1886,8 @@ def dispatch(action,mode,payload):
  if action=='Doctor':return diagnostics()
  if action=='Import':
   if mode not in ('WEBTUNNEL','OBFS4'):raise ValueError('INVALID_IMPORT_MODE')
-  f=pathlib.Path(payload)
-  temporary=(f.parent.resolve()==(ROOT/'jobs').resolve() and f.name.startswith('bridge-import-'))
+  f=trusted_ui_payload_file('Import',payload)
+  temporary=True
   try:
    if not f.is_file() or f.stat().st_size>65536:raise ValueError('BRIDGE_FILE_TOO_LARGE')
    lines=bridge_lines(f.read_text(encoding='utf-8-sig'),mode.lower())
@@ -1883,7 +1921,7 @@ def dispatch(action,mode,payload):
   if not found:raise ValueError('NODE_NOT_FOUND')
   save_node_store(s);return {'id':str(payload),'pinned':bool(n.get('pinned')),'nodes':node_public_rows(s),'selected':s.get('selected'),'total':len(s['nodes'])}
  if action=='NodeMeta':
-  f=pathlib.Path(payload);temporary=f.parent.resolve()==(ROOT/'jobs').resolve() and f.name.startswith('node-meta-')
+  f=trusted_ui_payload_file('NodeMeta',payload);temporary=True
   try:
    req=read(f,{}) or {};node_id=str(req.get('id') or '')
    name=str(req.get('name') or '').strip()[:120]
@@ -1902,14 +1940,14 @@ def dispatch(action,mode,payload):
   finally:
    if temporary:f.unlink(missing_ok=True)
  if action=='NodeImport':
-  f=pathlib.Path(payload)
+  f=trusted_ui_payload_file('NodeImport',payload)
   if not f.is_file() or f.stat().st_size>NH.MAX_NODE_TEXT:raise ValueError('NODE_IMPORT_FILE_INVALID')
-  temporary=f.parent.resolve()==(ROOT/'jobs').resolve() and f.name.startswith('node-import-')
+  temporary=True
   try:return node_import_text(f.read_text(encoding='utf-8-sig',errors='replace'),f.name)
   finally:
    if temporary:f.unlink(missing_ok=True)
  if action=='NodeImportUrl':
-  f=pathlib.Path(payload);temporary=f.parent.resolve()==(ROOT/'jobs').resolve() and f.name.startswith('node-sub-')
+  f=trusted_ui_payload_file('NodeImportUrl',payload);temporary=True
   try:
    req=read(f,{}) or {};url=str(req.get('url') or '')
    from urllib.parse import urlparse
