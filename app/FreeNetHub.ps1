@@ -841,7 +841,15 @@ $script:C.QuickConnect.Add_Click({Select-ModeTag 'AUTO';Select-ConnectionScope '
  })
  $script:C.NodeImportFile.Add_Click({
   $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='Node/subscription text (*.txt;*.conf)|*.txt;*.conf|All files (*.*)|*.*'
-  if($d.ShowDialog($script:Window)){Start-Work 'NodeImport' 'AUTO' $d.FileName}
+  if($d.ShowDialog($script:Window)){
+   $source=[IO.FileInfo]::new($d.FileName)
+   if(!$source.Exists -or $source.Length -gt 2097152){$script:C.NodeDetail.Text='فایل نود باید حداکثر دو مگابایت باشد.';return}
+   $spool=Join-Path $script:Root 'jobs'
+   if(([IO.File]::GetAttributes($spool) -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'JOB_SPOOL_NOT_TRUSTED'}
+   $p=Join-Path $spool ('node-import-'+[guid]::NewGuid().ToString('N')+'.txt')
+   [IO.File]::Copy($source.FullName,$p,$false)
+   Start-Work 'NodeImport' 'AUTO' $p
+  }
  })
  $script:C.NodeImportUrl.Add_Click({
   $url=$script:C.NodeSourceUrl.Text.Trim()
@@ -1063,7 +1071,22 @@ $script:C.BridgeObfsTest.Add_Click({Start-ProviderBenchmark 'OBFS4'});$script:C.
 
  $script:C.Logs.Add_Click({$p=[Diagnostics.ProcessStartInfo]::new();$p.FileName='explorer.exe';$p.UseShellExecute=$false;[void]$p.ArgumentList.Add((Join-Path $script:Root 'evidence'));[void][Diagnostics.Process]::Start($p)})
 
- foreach($n in @('ImportWeb','ImportObfs')){$script:C[$n].Tag=if($n -eq 'ImportWeb'){'WEBTUNNEL'}else{'OBFS4'};$script:C[$n].Add_Click({param($sender,$event)$d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='Text files (*.txt)|*.txt';if($d.ShowDialog($script:Window)){Start-Work 'Import' ([string]$sender.Tag) $d.FileName}})}
+ foreach($n in @('ImportWeb','ImportObfs')){
+   $script:C[$n].Tag=if($n -eq 'ImportWeb'){'WEBTUNNEL'}else{'OBFS4'}
+   $script:C[$n].Add_Click({
+    param($sender,$event)
+    $d=[Microsoft.Win32.OpenFileDialog]::new();$d.Filter='Text files (*.txt)|*.txt'
+    if($d.ShowDialog($script:Window)){
+     $source=[IO.FileInfo]::new($d.FileName)
+     if(!$source.Exists -or $source.Length -gt 65536){$script:C.BridgeStatus.Text='فایل Bridge باید حداکثر ۶۴ کیلوبایت باشد.';return}
+     $spool=Join-Path $script:Root 'jobs'
+     if(([IO.File]::GetAttributes($spool) -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'JOB_SPOOL_NOT_TRUSTED'}
+     $p=Join-Path $spool ('bridge-import-'+[guid]::NewGuid().ToString('N')+'.txt')
+     [IO.File]::Copy($source.FullName,$p,$false)
+     Start-Work 'Import' ([string]$sender.Tag) $p
+    }
+   })
+  }
  foreach($n in @('ImportWebClipboard','ImportObfsClipboard')){
   $script:C[$n].Tag=if($n -eq 'ImportWebClipboard'){'WEBTUNNEL'}else{'OBFS4'}
   $script:C[$n].Add_Click({
