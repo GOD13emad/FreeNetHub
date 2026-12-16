@@ -780,6 +780,46 @@ Network Destination        Netmask          Gateway       Interface  Metric
   for allowed in E.PORTS:
    self.assertEqual(E.trusted_engine_mode(allowed),allowed)
 
+
+ def test_main_job_path_canonical_cli_and_foreign_file_preserved(self):
+  valid=('0'*32,'f'*32,'0123456789abcdef0123456789abcdef')
+  for name in valid:
+   with tempfile.TemporaryDirectory() as td:
+    root=pathlib.Path(td);(root/'jobs').mkdir()
+    sentinel=root/'jobs'/(name+'.json')
+    sentinel.write_bytes(b'preserved-owner-job-receipt')
+    saved_job,saved_deadline=E.JOB,E.DEADLINE
+    try:
+     argv=['engine.py','--action','Status','--job',name]
+     with patch.object(E,'ROOT',root),patch.object(E.sys,'argv',argv):
+      self.assertEqual(E.main(),2)
+      self.assertEqual(E.JOB,name)
+     self.assertEqual(sentinel.read_bytes(),b'preserved-owner-job-receipt')
+    finally:E.JOB,E.DEADLINE=saved_job,saved_deadline
+
+  for bad in ('','../outside','a'*31,'a'*33,'a'*31+'/','a'*31+'\\\\',
+              'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','%2F'+'a'*29):
+   with tempfile.TemporaryDirectory() as td:
+    root=pathlib.Path(td)
+    argv=['engine.py','--action','Status','--job',bad]
+    with patch.object(E,'ROOT',root),patch.object(E.sys,'argv',argv):
+     with self.assertRaisesRegex(ValueError,'BAD_JOB'):
+      E.main()
+    self.assertEqual(list(root.iterdir()),[],'invalid job path must not create any file')
+
+ def test_progress_redacts_untrusted_cli_mode_before_disk(self):
+  for allowed in tuple(E.PORTS)+('AUTO','DIRECT','CUSTOM'):
+   self.assertEqual(E.safe_mode_label(allowed),allowed)
+  for invalid in ('secret=supersecret','../outside','WEIRD_USER_MODE',None,23):
+   self.assertEqual(E.safe_mode_label(invalid),'')
+  with tempfile.TemporaryDirectory() as td:
+   root=pathlib.Path(td);job='a'*32
+   with patch.object(E,'ROOT',root),patch.object(E,'JOB',job):
+    E.progress('public status','secret=supersecret')
+   content=(root/'jobs'/(job+'.progress.json')).read_text(encoding='utf-8')
+   self.assertNotIn('supersecret',content)
+   self.assertEqual(json.loads(content)['mode'],'')
+
 if __name__=='__main__':
  suite=unittest.defaultTestLoader.loadTestsFromTestCase(Unit);result=unittest.TextTestRunner(verbosity=2).run(suite)
  E.write(R/'evidence'/'unit_tests.json',{'utc':E.now(),'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'skipped':len(result.skipped),'scope':'Unit validation, ownership and bounded native child; no product tunnel start','success':result.wasSuccessful()})

@@ -402,8 +402,24 @@ def performance_rank_key(perf):
 def check():
  if JOB and (ROOT/'jobs'/f'{JOB}.cancel').exists():raise InterruptedError('CANCELLED')
  if time.monotonic()>DEADLINE:raise TimeoutError('OPERATION_DEADLINE')
+def safe_mode_label(raw):
+ # Job progress and receipts persist a display label, not raw CLI secrets.
+ # Return the code-owned constant only; allow operation itself unchanged.
+ if type(raw) is not str:return ''
+ if raw=='NODE':return 'NODE'
+ if raw=='WARP':return 'WARP'
+ if raw=='GOOL':return 'GOOL'
+ if raw=='CFON':return 'CFON'
+ if raw=='TOR':return 'TOR'
+ if raw=='WEBTUNNEL':return 'WEBTUNNEL'
+ if raw=='OBFS4':return 'OBFS4'
+ if raw=='AUTO':return 'AUTO'
+ if raw=='DIRECT':return 'DIRECT'
+ if raw=='CUSTOM':return 'CUSTOM'
+ return ''
+
 def progress(message,mode=''):
- if JOB:write(ROOT/'jobs'/f'{JOB}.progress.json',{'job':JOB,'utc':now(),'message':message,'mode':mode})
+ if JOB:write(ROOT/'jobs'/f'{JOB}.progress.json',{'job':JOB,'utc':now(),'message':message,'mode':safe_mode_label(mode)})
 def env():return {k:v for k,v in os.environ.items() if k.lower() not in ('http_proxy','https_proxy','all_proxy','no_proxy')}
 def native(argv,timeout=10):
  check()
@@ -2027,11 +2043,14 @@ def dispatch(action,mode,payload):
   return {'releases':rows,'selfUpdate':update_release(),'autoInstallation':False}
  raise ValueError('ACTION_NOT_ALLOWED')
 
+
 def main():
  global JOB,DEADLINE
  a=argparse.ArgumentParser();a.add_argument('--action',required=True);a.add_argument('--mode',default='AUTO');a.add_argument('--job',required=True);a.add_argument('--payload',default='');a.add_argument('--budget',type=int,default=240);ns=a.parse_args()
+ # Reject untrusted path fragments; retain only a freshly formatted
+ # 32-character numeric hexadecimal representation of the old UI job ID.
  if not re.fullmatch('[a-f0-9]{32}',ns.job):raise ValueError('BAD_JOB')
- JOB=ns.job;DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
+ JOB=f'{int(ns.job,16):032x}';DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
  if result_file.exists():return 2
  lock=None;result={};code=0
  try:
@@ -2056,6 +2075,6 @@ def main():
   if lock:
    with contextlib.suppress(Exception):lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
    lock.close()
-  record={'schema':1,'version':'4.0','job':JOB,'action':ns.action,'mode':ns.mode,'exit':code,'utc':now(),'result':result};write(result_file,record);write(ROOT/'last.json',record)
+  record={'schema':1,'version':'4.0','job':JOB,'action':ns.action,'mode':safe_mode_label(ns.mode),'exit':code,'utc':now(),'result':result};write(result_file,record);write(ROOT/'last.json',record)
  return code
 if __name__=='__main__':raise SystemExit(main())
