@@ -15,8 +15,8 @@
     },
     {
       "file": "app/engine.py",
-      "bytes": 124122,
-      "sha256": "427EAD38726509690F115BFF70B25082E194990AD3C580CF3729252AB6235460"
+      "bytes": 123968,
+      "sha256": "663D5448737AAC8E717464FA83FAD604411A85BDE6BB27625B01763297186D50"
     },
     {
       "file": "tests/prepare_r57_tailnet_cfon_candidate.py",
@@ -30,8 +30,8 @@
     },
     {
       "file": "tests/test_engine.py",
-      "bytes": 78499,
-      "sha256": "DE7B9523BC69893AE070C1FC43BBFAD503AE9B63141B4A084593B5E06F1E1B89"
+      "bytes": 79210,
+      "sha256": "C71225B7790389985FE402BF6EEF3AFA47216437A80DB1F1B7646E8FCF2AA606"
     },
     {
       "file": "tests/Test-ShellLaunchContract.ps1",
