@@ -4,6 +4,22 @@ R=pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(R/'app'));import engine as E
 
 class Unit(unittest.TestCase):
+ def test_job_status_receipt_digest_and_ui_source_contract(self):
+  raw='0123456789abcdef0123456789abcdef'
+  with tempfile.TemporaryDirectory(prefix='fnh-owner-hash-job-') as td:
+   with patch.object(E,'ROOT',pathlib.Path(td)),patch.object(E,'JOB',raw):
+    E.progress('probe','NODE')
+    text=(pathlib.Path(td)/'jobs'/(raw+'.progress.json')).read_text(encoding='utf-8')
+    data=json.loads(text)
+    self.assertNotIn(raw,text)
+    self.assertNotIn('job',data)
+    self.assertEqual(data['jobSha256'],E.hashlib.sha256(raw.encode('ascii')).hexdigest().upper())
+    self.assertEqual(data['message'],'probe')
+  ui=(R/'app/FreeNetHub.ps1').read_text(encoding='utf-8-sig')
+  self.assertIn('function Job-Digest([string]$id)',ui)
+  self.assertIn("$s.ContainsKey('jobSha256')",ui)
+  self.assertIn("$r.ContainsKey('jobSha256')",ui)
+  self.assertIn("$r.ContainsKey('job')",ui)
  def test_trace_crlf(self):self.assertEqual(E.trace('ip=1.2.3.4\r\nloc=AT\r\n')['loc'],'AT')
  def test_trace_ipv6(self):self.assertEqual(E.trace('ip=2001:db8::1\nloc=T1')['loc'],'T1')
  def test_trace_invalid(self):self.assertEqual(E.trace('ip=999.999.1.1\nloc=AT'),{})

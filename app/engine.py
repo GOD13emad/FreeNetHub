@@ -418,8 +418,12 @@ def safe_mode_label(raw):
  if raw=='CUSTOM':return 'CUSTOM'
  return ''
 
+def job_identity_digest():
+ # The exact UI-selected job filename remains stable for historical R53 reads.
+ # New records expose only the one-way identity proof, not another bearer ID.
+ return hashlib.sha256(JOB.encode('ascii')).hexdigest().upper()
 def progress(message,mode=''):
- if JOB:write(ROOT/'jobs'/f'{JOB}.progress.json',{'job':JOB,'utc':now(),'message':message,'mode':safe_mode_label(mode)})
+ if JOB:write(ROOT/'jobs'/f'{JOB}.progress.json',{'jobSha256':job_identity_digest(),'utc':now(),'message':message,'mode':safe_mode_label(mode)})
 def env():return {k:v for k,v in os.environ.items() if k.lower() not in ('http_proxy','https_proxy','all_proxy','no_proxy')}
 def native(argv,timeout=10):
  check()
@@ -2075,6 +2079,6 @@ def main():
   if lock:
    with contextlib.suppress(Exception):lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
    lock.close()
-  record={'schema':1,'version':'4.0','job':JOB,'action':ns.action,'mode':safe_mode_label(ns.mode),'exit':code,'utc':now(),'result':result};write(result_file,record);write(ROOT/'last.json',record)
+  record={'schema':1,'version':'4.0','jobSha256':job_identity_digest(),'action':ns.action,'mode':safe_mode_label(ns.mode),'exit':code,'utc':now(),'result':result};write(result_file,record);write(ROOT/'last.json',record)
  return code
 if __name__=='__main__':raise SystemExit(main())
