@@ -2,6 +2,9 @@
 import json
 import os
 import pathlib
+import re
+import tempfile
+import uuid
 import subprocess
 import sys
 import time
@@ -9,15 +12,41 @@ import time
 os.umask(0o077)
 
 def private_write(path, text):
-    path.write_text(text, encoding="utf-8")
-    os.chmod(path, 0o600)
+    # Atomic replacement in the installed private state, never following an
+    # existing log/session symlink or taking destinations from CLI arguments.
+    fd, temporary = tempfile.mkstemp(prefix=".warp_guard_write_", dir=state_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        os.replace(temporary, path)
+    finally:
+        if os.path.lexists(temporary):
+            os.unlink(temporary)
 
+# The launcher installs this script in the same private user-state directory.
+# Arguments 3 and 4 are identity assertions, never destinations to open.
+if len(sys.argv) != 5 or not re.fullmatch(r"[0-9a-f]{32}", sys.argv[1]):
+    raise SystemExit("WARP_GUARD_TRIAL_IDENTITY_INVALID")
 token = sys.argv[1]
 seconds = int(sys.argv[2])
-keep = pathlib.Path(sys.argv[3])
-log = pathlib.Path(sys.argv[4])
-state_dir = keep.parent
+if seconds < 0 or seconds > 600:
+    raise SystemExit("WARP_GUARD_DEADLINE_INVALID")
+state_dir = pathlib.Path(__file__).resolve().parent
+# Fixed leaf paths keep the CLI token out of all filesystem destinations.
+# The token is verified as *content* before a keep request is accepted.
+keep = state_dir / "warp_keep.ok"
+log = state_dir / "warp_guard.log"
+if sys.argv[3] != str(keep) or sys.argv[4] != str(log):
+    raise SystemExit("WARP_GUARD_DESTINATION_NOT_CANONICAL")
 session_path = state_dir / "session.json"
+
+def keep_requested():
+    if keep.is_symlink() or not keep.is_file():
+        return False
+    try:
+        return keep.read_text(encoding="utf-8").strip() == token
+    except (OSError, UnicodeError):
+        return False
 
 def read_session():
     try:
@@ -33,7 +62,7 @@ def clear_trial_session():
     try:
         if not trial_is_current():
             return
-        tmp = session_path.with_suffix(".json.tmp")
+        tmp = state_dir / ("session_" + uuid.uuid4().hex + ".json.tmp")
         private_write(tmp, json.dumps({
             "mode": None,
             "provider": None,
@@ -41,13 +70,12 @@ def clear_trial_session():
             "updated": time.time(),
         }, indent=2) + "\n")
         os.replace(tmp, session_path)
-        os.chmod(session_path, 0o600)
     except Exception:
         pass
 
 deadline = time.monotonic() + seconds
 while time.monotonic() < deadline:
-    if keep.exists():
+    if keep_requested():
         private_write(log, "KEEP " + token + "\n")
         try:
             keep.unlink()
@@ -56,7 +84,7 @@ while time.monotonic() < deadline:
         raise SystemExit(0)
     time.sleep(min(0.25, max(0.0, deadline - time.monotonic())))
 
-if keep.exists():
+if keep_requested():
     private_write(log, "KEEP " + token + "\n")
     try:
         keep.unlink()
