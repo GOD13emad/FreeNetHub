@@ -2082,6 +2082,14 @@ def dispatch(action,mode,payload):
  raise ValueError('ACTION_NOT_ALLOWED')
 
 
+def trusted_dispatch_mode(raw):
+ # CLI mode is only an identity assertion. The returned mode comes from
+ # compile-time program-owned provider keys, never from a caller's string.
+ if not isinstance(raw,str):raise ValueError('DISPATCH_MODE_INVALID')
+ for candidate in tuple(PORTS)+('AUTO','DIRECT','CUSTOM','CONSOLE','CHATGPT'):
+  if raw==candidate:return candidate
+ raise ValueError('DISPATCH_MODE_NOT_SUPPORTED')
+
 def main():
  global JOB,DEADLINE
  a=argparse.ArgumentParser();a.add_argument('--action',required=True);a.add_argument('--mode',default='AUTO');a.add_argument('--job',required=True);a.add_argument('--payload',default='');a.add_argument('--budget',type=int,default=240);ns=a.parse_args()
@@ -2098,7 +2106,8 @@ def main():
   lock.seek(0)
   try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
   except OSError:raise RuntimeError('BUSY_ANOTHER_JOB')
-  progress('در حال انجام درخواست',ns.mode);result=dispatch(ns.action,ns.mode,ns.payload)
+  mode=trusted_dispatch_mode(ns.mode)
+  progress('در حال انجام درخواست','AUTO');result=dispatch(ns.action,mode,ns.payload)
   if isinstance(result,dict) and result.get('healthy') is False and ns.action in ('Connect','Verify'):code=3
  except (Exception,KeyboardInterrupt) as e:
   code=20 if isinstance(e,InterruptedError) else 124 if isinstance(e,TimeoutError) else 1;result={'error':str(e),'kind':type(e).__name__}
