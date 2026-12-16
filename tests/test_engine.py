@@ -764,6 +764,22 @@ Network Destination        Netmask          Gateway       Interface  Metric
  def test_stop_one_rejects_invalid_mode(self):
   with self.assertRaisesRegex(ValueError,'INVALID_STOP_MODE'):E.dispatch('StopOne','AUTO','')
 
+ def test_service_start_mode_allowlist_rejects_untrusted_paths_before_effects(self):
+  # Pre-fix invalid mode created a data/ child before rejecting it.
+  for bad in ('INVALID_UNSUPPORTED_PATH','../outside','NODE/../../escape','node',None,12):
+   with tempfile.TemporaryDirectory() as td:
+    root=pathlib.Path(td)
+    with patch.object(E,'ROOT',root),patch.object(E,'deps',return_value={}):
+     with self.assertRaisesRegex(ValueError,'UNSUPPORTED_ENGINE_MODE'):
+      E.service_config(bad)
+     with patch.object(E,'owned') as own,patch.object(E,'port_open') as port:
+      with self.assertRaisesRegex(ValueError,'UNSUPPORTED_ENGINE_MODE'):
+       E.start(bad)
+      own.assert_not_called();port.assert_not_called()
+    self.assertFalse((root/'data').exists(),'invalid mode must not write any path')
+  for allowed in E.PORTS:
+   self.assertEqual(E.trusted_engine_mode(allowed),allowed)
+
 if __name__=='__main__':
  suite=unittest.defaultTestLoader.loadTestsFromTestCase(Unit);result=unittest.TextTestRunner(verbosity=2).run(suite)
  E.write(R/'evidence'/'unit_tests.json',{'utc':E.now(),'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'skipped':len(result.skipped),'scope':'Unit validation, ownership and bounded native child; no product tunnel start','success':result.wasSuccessful()})
