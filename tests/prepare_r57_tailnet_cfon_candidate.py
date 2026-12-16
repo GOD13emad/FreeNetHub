@@ -78,6 +78,7 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
     # it is restamped solely in this disposable, never-public R57 staging tree.
     delta = source_root / "SECURITY_SOURCE_DELTA.json"
     engine_delta = None
+    ui_delta = None
     if delta.is_file():
         from verify_security_source_delta import verify_delta
         verify_delta()
@@ -86,6 +87,10 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
         if len(candidates) != 1:
             raise ValueError("R57_SECURITY_ENGINE_DELTA_UNSEALED")
         engine_delta = candidates[0]
+        ui_candidates = [r for r in ledger["files"] if r["file"] == "app/FreeNetHub.ps1"]
+        if len(ui_candidates) > 1:
+            raise ValueError("R57_SECURITY_UI_DELTA_DUPLICATE")
+        ui_delta = ui_candidates[0] if ui_candidates else None
 
     stage_created = False
     fd, temp_tar = tempfile.mkstemp(prefix="fnh-r57-source-", suffix=".tar", dir=dest_parent)
@@ -107,11 +112,16 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
         for row in staged_manifest["code"]:
             file = destination / "app" / str(row["file"])
             blob = file.read_bytes()
-            if engine_delta is not None and row["file"] == "engine.py":
-                # This new R57 installer must bind its own staged engine bytes;
-                # never mutate app/manifest.json or RELEASE.json at R53 source.
-                if (len(blob), sha(blob)) != (engine_delta["bytes"], engine_delta["sha256"]):
-                    raise ValueError("R57_SECURITY_ENGINE_SOURCE_DELTA_MISMATCH")
+            # Only exact SHA-sealed engine/UI source may differ from frozen
+            # R53 bytes. No other staged app file or release can be rebranded.
+            reviewed = (
+                engine_delta if row["file"] == "engine.py"
+                else ui_delta if row["file"] == "FreeNetHub.ps1"
+                else None
+            )
+            if reviewed is not None:
+                if (len(blob), sha(blob)) != (reviewed["bytes"], reviewed["sha256"]):
+                    raise ValueError("R57_SECURITY_STAGED_SOURCE_DELTA_MISMATCH:" + str(row["file"]))
                 row["bytes"] = len(blob)
                 row["sha256"] = sha(blob)
                 row["sourceSha256"] = sha(blob)
@@ -141,6 +151,8 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
         staged_release["appManifestSha256"] = sha(stage_app.read_bytes())
         if engine_delta is not None:
             staged_release["engineSha256"] = engine_delta["sha256"]
+        if ui_delta is not None:
+            staged_release["uiSha256"] = ui_delta["sha256"]
         staged_release["windowsSelectiveSourceCandidate"]["status"] = "ISOLATED_R57_CANDIDATE_NOT_PUBLIC"
         staged_release["windowsSelectiveSourceCandidate"]["installer"] = "PENDING_EXACT_BINARY_FRESH_UPGRADE_ROLLBACK"
         staged_release["windowsSelectiveSourceCandidate"]["sourceHeadSha"] = expected_sha
@@ -176,6 +188,7 @@ def prepare(source_root: Path, destination: Path, expected_sha: str):
             "installer": INSTALLER, "publicRelease": False, "publisherSigned": False,
             "shellBinaryStatus": "FROZEN_R40_SOURCE_FIX_NOT_IN_EXE_NO_PROMOTE",
             "securityEngineStaged": engine_delta is not None,
+            "securityUiStaged": ui_delta is not None,
             "immutableHelperSha256": PINNED_HELPER,
             "appManifestSha256": sha(stage_app.read_bytes()),
             "releaseSha256": sha((destination / "RELEASE.json").read_bytes()),
