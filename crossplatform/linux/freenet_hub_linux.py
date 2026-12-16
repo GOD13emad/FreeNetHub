@@ -413,8 +413,8 @@ def start_warp_guard():
     if not guard.exists():
         return {"ok": False, "error": "warp guard missing"}
     token = uuid.uuid4().hex
-    keep = STATE / f"warp_keep_{token}.ok"
-    log = STATE / f"warp_guard_{token}.log"
+    keep = STATE / "warp_keep.ok"
+    log = STATE / "warp_guard.log"
     subprocess.Popen(
         [executable("python3") or "python3", str(guard), token, str(WARP_GUARD_SECONDS), str(keep), str(log)],
         stdin=subprocess.DEVNULL,
@@ -474,8 +474,10 @@ def warp_keep(token: str):
     t = trace(timeout=10)
     if not (t.get("ok") and (t.get("trace") or {}).get("warp") == "on"):
         return {"ok": False, "error": "WARP is not end-to-end connected", "trace": t}
-    keep = STATE / f"warp_keep_{token}.ok"
-    keep.write_text("confirmed\n", encoding="utf-8")
+    if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{32}", token):
+        return {"ok": False, "error": "WARP_GUARD_TOKEN_INVALID"}
+    keep = STATE / "warp_keep.ok"
+    keep.write_text(token + "\n", encoding="utf-8")
     set_session("WARP", "system", {"guard_token": token})
     return {"ok": True, "state": "persistent", "warp": "on", "trace": t, "token": token}
 
@@ -487,7 +489,7 @@ def warp_disconnect():
     token = (current.get("detail") or {}).get("guard_token") if current.get("mode") == "WARP_TRIAL" else None
     if token:
         try:
-            (STATE / f"warp_keep_{token}.ok").write_text("cancelled-after-manual-disconnect\n", encoding="utf-8")
+            (STATE / "warp_keep.ok").write_text("cancelled-after-manual-disconnect\n", encoding="utf-8")
         except Exception:
             pass
     p = run([cli, "disconnect"], 20)
