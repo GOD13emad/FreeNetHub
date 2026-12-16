@@ -88,6 +88,20 @@ jobs:
           if($receipt.sourceSHA -ne $expected -or $receipt.version -ne '4.3.13' -or $receipt.status -ne 'ISOLATED_SOURCE_CANDIDATE' -or $receipt.installerBoundCodeHashes -ne 'PASS'){throw 'R57_STAGE_IDENTITY_OR_CODE_RECEIPT_FAILED'}
           if((Get-Content (Join-Path $stage 'RELEASE.json') -Raw -Encoding UTF8 | ConvertFrom-Json).releaseRevision -ne '4.3.13-r57-tailnet-cfon-selective-routing'){throw 'R57_STAGE_REVISION_WRONG'}
 
+      - name: Compile SHA-pinned hardened native C# desktop shell for isolated R57
+        shell: pwsh
+        run: |
+          ./tests/Test-ShellLaunchContract.ps1
+          if($LASTEXITCODE -ne 0){throw 'R57_NATIVE_SHELL_LAUNCH_CONTRACT_FAILED'}
+          $stage=Join-Path $env:RUNNER_TEMP 'fnh-r57-selective-stage'
+          $expected='${{ github.event.pull_request.head.sha || github.sha }}'
+          ./tests/Build-R57HardenedShell.ps1 -StageRoot $stage -ExpectedSourceSha $expected
+          if($LASTEXITCODE -ne 0){throw 'R57_HARDENED_NATIVE_SHELL_BUILD_FAILED'}
+          $receipt=Get-Content (Join-Path $stage 'R57_ISOLATED_BUILD_SOURCE.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+          if($receipt.shellBinaryStatus -ne 'CI_NATIVE_CSC_HARDENED_SHELL_NOT_PUBLIC' -or !$receipt.shellBinarySha256 -or !$receipt.shellSourceSha256){throw 'R57_HARDENED_NATIVE_SHELL_NOT_ATTESTED'}
+          if((Get-FileHash (Join-Path $stage 'windows\standalone\FreeNetHub.exe') -Algorithm SHA256).Hash -ne $receipt.shellBinarySha256){throw 'R57_HARDENED_NATIVE_SHELL_HASH_CHANGED'}
+          Write-Host ('R57_HARDENED_NATIVE_SHELL_SHA256='+$receipt.shellBinarySha256)
+
       - name: Compile one distinct candidate binary, no public release
         shell: pwsh
         run: |
@@ -142,9 +156,12 @@ jobs:
           $r=Get-Content -LiteralPath $tested -Raw -Encoding UTF8|ConvertFrom-Json
           $src=Get-Content -LiteralPath $prepared -Raw -Encoding UTF8|ConvertFrom-Json
           if($r.status -ne 'CI_SOURCE_AND_DISPOSABLE_INSTALL_ACCEPTED_NOT_RELEASED' -or $r.sourceSHA -ne $expected -or $src.sourceSHA -ne $expected -or $src.installerBoundCodeHashes -ne 'PASS'){throw 'R57_EXACT_SOURCE_RECEIPT_UNVERIFIED'}
+          if($src.shellBinaryStatus -ne 'CI_NATIVE_CSC_HARDENED_SHELL_NOT_PUBLIC' -or $r.hardenedShellBinary -ne 'PASS' -or $r.hardenedShellBinarySha256 -ne $src.shellBinarySha256 -or $r.hardenedShellSourceSha256 -ne $src.shellSourceSha256 -or $r.historicalShellSha256 -ne $src.historicalShellSha256){throw 'R57_EXACT_NATIVE_HARDENED_SHELL_NOT_PROVEN'}
           if($r.freshUiLaunch -ne 'PASS' -or $r.versionedUpgrade -ne 'PASS' -or $r.exactRollback -ne 'PASS' -or $r.systemProxyUnchanged -ne $true -or $r.noAutoListener -ne $true){throw 'R57_ACCEPTANCE_INCOMPLETE'}
           $sha=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
           if($sha -ne $r.r57InstallerSha256 -or (Get-Item $binary).Length -ne $r.r57InstallerBytes){throw 'R57_EXACT_TESTED_BINARY_MISMATCH'}
+          $shell=Join-Path $stage 'windows\standalone\FreeNetHub.exe'
+          if((Get-FileHash -LiteralPath $shell -Algorithm SHA256).Hash -ne $r.hardenedShellBinarySha256){throw 'R57_EXACT_TESTED_HARDENED_SHELL_MISMATCH'}
           $out=Join-Path $env:RUNNER_TEMP 'fnh-r57-exact-tested-preview'
           if(Test-Path $out){throw 'R57_PREVIEW_DIRECTORY_PREEXISTS'}
           New-Item -ItemType Directory -Path $out|Out-Null
