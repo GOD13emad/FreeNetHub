@@ -2027,11 +2027,18 @@ def dispatch(action,mode,payload):
   return {'releases':rows,'selfUpdate':update_release(),'autoInstallation':False}
  raise ValueError('ACTION_NOT_ALLOWED')
 
+
+def trusted_job_id(raw):
+ # Canonical UUID hex is a fresh fixed-width numeric representation, not a
+ # caller-supplied path component. Preserve the legacy strict lowercase CLI.
+ if type(raw) is not str or not re.fullmatch('[a-f0-9]{32}',raw):
+  raise ValueError('BAD_JOB')
+ return uuid.UUID(hex=raw).hex
+
 def main():
  global JOB,DEADLINE
  a=argparse.ArgumentParser();a.add_argument('--action',required=True);a.add_argument('--mode',default='AUTO');a.add_argument('--job',required=True);a.add_argument('--payload',default='');a.add_argument('--budget',type=int,default=240);ns=a.parse_args()
- if not re.fullmatch('[a-f0-9]{32}',ns.job):raise ValueError('BAD_JOB')
- JOB=ns.job;DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
+ JOB=trusted_job_id(ns.job);DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
  if result_file.exists():return 2
  lock=None;result={};code=0
  try:
