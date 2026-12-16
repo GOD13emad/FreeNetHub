@@ -406,8 +406,16 @@ def safe_mode_label(raw):
  # Job progress and receipts persist a display label, not raw CLI secrets.
  # Return the code-owned constant only; allow operation itself unchanged.
  if type(raw) is not str:return ''
- for allowed in tuple(PORTS)+('AUTO','DIRECT','CUSTOM'):
-  if raw==allowed:return allowed
+ if raw=='NODE':return 'NODE'
+ if raw=='WARP':return 'WARP'
+ if raw=='GOOL':return 'GOOL'
+ if raw=='CFON':return 'CFON'
+ if raw=='TOR':return 'TOR'
+ if raw=='WEBTUNNEL':return 'WEBTUNNEL'
+ if raw=='OBFS4':return 'OBFS4'
+ if raw=='AUTO':return 'AUTO'
+ if raw=='DIRECT':return 'DIRECT'
+ if raw=='CUSTOM':return 'CUSTOM'
  return ''
 
 def progress(message,mode=''):
