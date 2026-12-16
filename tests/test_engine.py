@@ -793,6 +793,20 @@ Network Destination        Netmask          Gateway       Interface  Metric
    with self.assertRaisesRegex(ValueError,'BAD_JOB'):
     E.trusted_job_id(bad)
 
+
+ def test_progress_redacts_untrusted_cli_mode_before_disk(self):
+  for allowed in tuple(E.PORTS)+('AUTO','DIRECT','CUSTOM'):
+   self.assertEqual(E.safe_mode_label(allowed),allowed)
+  for invalid in ('secret=supersecret','../outside','WEIRD_USER_MODE',None,23):
+   self.assertEqual(E.safe_mode_label(invalid),'')
+  with tempfile.TemporaryDirectory() as td:
+   root=pathlib.Path(td);job='a'*32
+   with patch.object(E,'ROOT',root),patch.object(E,'JOB',job):
+    E.progress('public status','secret=supersecret')
+   content=(root/'jobs'/(job+'.progress.json')).read_text(encoding='utf-8')
+   self.assertNotIn('supersecret',content)
+   self.assertEqual(json.loads(content)['mode'],'')
+
 if __name__=='__main__':
  suite=unittest.defaultTestLoader.loadTestsFromTestCase(Unit);result=unittest.TextTestRunner(verbosity=2).run(suite)
  E.write(R/'evidence'/'unit_tests.json',{'utc':E.now(),'tests':result.testsRun,'failures':len(result.failures),'errors':len(result.errors),'skipped':len(result.skipped),'scope':'Unit validation, ownership and bounded native child; no product tunnel start','success':result.wasSuccessful()})
