@@ -4,6 +4,29 @@ import argparse, hashlib, json, pathlib, re, subprocess, time
 
 R = pathlib.Path(__file__).resolve().parent.parent
 
+# Historical R21 release proof is bound to the four previously attested
+# evidence leaves and one accepted installer. No CLI-selected filesystem root.
+R21_LIVE="evidence/R21_LIVE_NODE_ACCEPTANCE_20260928.json"
+R21_STRICT="evidence/R21_STRICT_COUNTRY_SG_ACCEPTANCE_20260928.json"
+R21_SPEED="evidence/R21_DIRECT_SPEED_ACCEPTANCE_20260928.json"
+R21_INST_EVIDENCE="evidence/R21_INSTALLER_ACCEPTANCE_20260928.json"
+R21_ATTESTED=(R21_LIVE,R21_STRICT,R21_SPEED,R21_INST_EVIDENCE)
+R21_INSTALLER="delivery/github_v4.2.0/FreeNetHub_4.2.0_R21_Country_NodeHub_Setup.exe"
+R21_INSTALLER_SHA="FAB01B0DF69F6EEB2A6E78CC2572D4ADDEA371949803EEA565247BBD9B598F5A"
+
+def trusted_r21_input(raw: str, expected_relative: str) -> pathlib.Path:
+    if expected_relative not in R21_ATTESTED+(R21_INSTALLER,):
+        raise ValueError("R21_INPUT_NOT_ATTESTED")
+    owned=R/pathlib.PurePosixPath(expected_relative)
+    if not isinstance(raw,str) or raw not in (
+        expected_relative, expected_relative.replace("/",chr(92)), str(owned)
+    ):
+        raise ValueError("R21_INPUT_SOURCE_NOT_CANONICAL")
+    if owned.is_symlink() or any(parent.is_symlink() for parent in owned.parents if parent!=R):
+        raise ValueError("R21_INPUT_SYMLINK_NOT_TRUSTED")
+    return owned
+
+
 def sha(p: pathlib.Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest().upper()
 
@@ -113,21 +136,22 @@ def update_public_manifest(version="4.2.0-public-r21-country-nodehub-rc1"):
     write_json(R/"PUBLIC_MANIFEST.json",m)
 
 def finalize(installer: pathlib.Path, live_evidence: str, strict_evidence: str, speed_evidence: str, installer_evidence: str):
-    if not installer.is_file():
-        raise SystemExit("INSTALLER_MISSING")
+    installer=trusted_r21_input(str(installer),R21_INSTALLER)
+    live_path=trusted_r21_input(live_evidence,R21_LIVE)
+    strict_path=trusted_r21_input(strict_evidence,R21_STRICT)
+    speed_path=trusted_r21_input(speed_evidence,R21_SPEED)
+    inst_path=trusted_r21_input(installer_evidence,R21_INST_EVIDENCE)
+    if not installer.is_file() or sha(installer)!=R21_INSTALLER_SHA:
+        raise SystemExit("R21_INSTALLER_IDENTITY_OR_SHA_MISMATCH")
     rel=json.loads((R/"RELEASE.json").read_text(encoding="utf-8-sig"))
     status="ACCEPTED_WINDOWS_4.2_R21_SOFTWARE_RELEASE"
     ev_rel="evidence/R21_FINAL_ACCEPTANCE_20260928.json"
-    live_path=R/live_evidence
-    strict_path=R/strict_evidence
-    speed_path=R/speed_evidence
-    inst_path=R/installer_evidence
     if not live_path.is_file() or not strict_path.is_file() or not speed_path.is_file() or not inst_path.is_file():
         raise SystemExit("FINAL_EVIDENCE_MISSING")
     inst=json.loads(inst_path.read_text(encoding="utf-8-sig"))
     accepted_installer_sha=str(inst.get("installerSha256") or "").upper()
-    if not re.fullmatch(r"[A-F0-9]{64}", accepted_installer_sha):
-        raise SystemExit("INSTALLER_EVIDENCE_SHA_INVALID")
+    if not re.fullmatch(r"[A-F0-9]{64}", accepted_installer_sha) or accepted_installer_sha!=R21_INSTALLER_SHA:
+        raise SystemExit("R21_INSTALLER_EVIDENCE_SHA_NOT_ATTESTED")
     source_base=subprocess.check_output(["git","rev-parse","HEAD"],cwd=R,text=True).strip()
     final_ev={
         "schema":1,
@@ -136,16 +160,16 @@ def finalize(installer: pathlib.Path, live_evidence: str, strict_evidence: str, 
         "date":"2026-09-28",
         "sourceBaseHead":source_base,
         "countryStrict":"PASS",
-        "strictCountryEvidence":strict_evidence.replace("\\","/"),
+        "strictCountryEvidence":R21_STRICT,
         "strictCountryEvidenceSha256":sha(strict_path),
         "nodeHubStatic":"PASS",
-        "liveNodeEvidence":live_evidence.replace("\\","/"),
+        "liveNodeEvidence":R21_LIVE,
         "liveNodeEvidenceSha256":sha(live_path),
-        "speedEvidence":speed_evidence.replace("\\","/"),
+        "speedEvidence":R21_SPEED,
         "speedEvidenceSha256":sha(speed_path),
-        "installerEvidence":installer_evidence.replace("\\","/"),
+        "installerEvidence":R21_INST_EVIDENCE,
         "installerEvidenceSha256":sha(inst_path),
-        "installer":str(installer),
+        "installer":R21_INSTALLER.replace("/",chr(92)),
         "installerSha256":accepted_installer_sha,
         "trustedAuthenticode":str(inst.get("authenticodeStatus") or "UNKNOWN"),
         "externalGates":[
@@ -175,14 +199,21 @@ def main():
     ap.add_argument("--speed-evidence",default="evidence/R21_DIRECT_SPEED_ACCEPTANCE_20260928.json")
     ap.add_argument("--installer-evidence",default="evidence/R21_INSTALLER_ACCEPTANCE_20260928.json")
     ns=ap.parse_args()
+    if ns.phase=="final":
+        # Reject untrusted file sources before any manifest can be rewritten.
+        if not ns.installer:raise SystemExit("--installer required for final")
+        candidate=trusted_r21_input(ns.installer,R21_INSTALLER)
+        for arg,canonical in ((ns.live_evidence,R21_LIVE),(ns.strict_evidence,R21_STRICT),
+                              (ns.speed_evidence,R21_SPEED),(ns.installer_evidence,R21_INST_EVIDENCE)):
+            trusted_r21_input(arg,canonical)
+        if not candidate.is_file() or sha(candidate)!=R21_INSTALLER_SHA:
+            raise SystemExit("R21_INSTALLER_IDENTITY_OR_SHA_MISMATCH")
     update_app_manifest()
     if ns.phase=="candidate":
         update_release_candidate()
         update_public_manifest()
     else:
-        if not ns.installer:
-            raise SystemExit("--installer required for final")
-        finalize(pathlib.Path(ns.installer),ns.live_evidence,ns.strict_evidence,ns.speed_evidence,ns.installer_evidence)
+        finalize(ns.installer,ns.live_evidence,ns.strict_evidence,ns.speed_evidence,ns.installer_evidence)
     print(json.dumps({
         "phase":ns.phase,
         "appManifestSha256":sha(R/"app"/"manifest.json"),
