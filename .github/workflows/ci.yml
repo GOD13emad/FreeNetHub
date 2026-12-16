@@ -11,14 +11,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # original R53 tree pinned, not candidate-release bytes
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
       - name: Reject untrusted Standalone PowerShell launch targets
         shell: pwsh
         run: ./tests/Test-ShellLaunchContract.ps1
-      - name: Verify public manifests
-        run: python tests/verify_public_tree.py
+      - name: Verify frozen R53 manifests and hash-pinned unreleased security source
+        run: python tests/verify_security_source_delta.py
       - name: Verify current R53/R21 public release guide against accepted evidence
         run: python tests/test_public_release_readme.py
       - name: Scan public tree for private/runtime material
@@ -461,8 +463,24 @@ jobs:
   windows-installer-fresh:
     runs-on: windows-latest
     timeout-minutes: 25
+    # Historical R53 packaging must NEVER be built from modified security source.
+    defaults:
+      run:
+        working-directory: frozen-r53
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 4b7f60b473f5e432b3ba6004b85c09b5223e0bde
+          path: frozen-r53
+      - name: Verify exact historical R53 source before installer acceptance
+        shell: pwsh
+        run: |
+          if((git rev-parse HEAD) -cne '4b7f60b473f5e432b3ba6004b85c09b5223e0bde'){
+            throw 'R53_HISTORICAL_SOURCE_SHA_CHANGED'
+          }
+          python tests/verify_public_tree.py
+          if($LASTEXITCODE -ne 0){throw 'R53_FROZEN_PUBLIC_MANIFEST_FAILED'}
+          Write-Output 'R53_FROZEN_SOURCE_INSTALLER_ONLY_NO_CANDIDATE_PROMOTION'
       - name: Ensure Inno Setup compiler
         shell: pwsh
         run: |
@@ -647,4 +665,4 @@ jobs:
       - ios-simulator-runtime
     runs-on: ubuntu-24.04
     steps:
-      - run: echo 'All desktop and virtualized external-gate validations passed.'
+      - run: echo 'Native source checks and frozen historical R53 installer verified. New security source remains UNRELEASED and has not been packaged as R53.'
