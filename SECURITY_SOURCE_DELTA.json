@@ -5,8 +5,8 @@
   "files": [
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 41072,
-      "sha256": "8E1C6DD53D656E41922BD6E441A4163FF9A4363C1A6C95EB0C9896534C61C5A6"
+      "bytes": 41200,
+      "sha256": "0356DC94BD1B854F947B501D24617082F005F3303542BB497F2B2E53B1CACA11"
     },
     {
       "file": ".github/workflows/r57-tailnet-cfon-candidate.yml",
@@ -14,9 +14,14 @@
       "sha256": "E4F0CD626D3413BA2B66B07A866087E6DEE92E5EE138095C98EA5CCE213B922D"
     },
     {
+      "file": "app/FreeNetHub.ps1",
+      "bytes": 117864,
+      "sha256": "A88CA3B4720963A367C4DE8A7D77A5308B31F04183BD207C55CF63F4B0942D37"
+    },
+    {
       "file": "app/engine.py",
-      "bytes": 123968,
-      "sha256": "663D5448737AAC8E717464FA83FAD604411A85BDE6BB27625B01763297186D50"
+      "bytes": 125490,
+      "sha256": "C1FA468ED4FFB5E6A814D89DBCA240A0495EBD12B7B165612947C06E67C5A3CA"
     },
     {
       "file": "tests/Build-R57HardenedShell.ps1",
@@ -45,8 +50,13 @@
     },
     {
       "file": "tests/test_engine.py",
-      "bytes": 79210,
-      "sha256": "C71225B7790389985FE402BF6EEF3AFA47216437A80DB1F1B7646E8FCF2AA606"
+      "bytes": 79230,
+      "sha256": "4D0F86043D156783E4334E66B1F3D933CE2EF51787778D571B1A5E0A3D8F247D"
+    },
+    {
+      "file": "tests/test_job_payload_trust.py",
+      "bytes": 5446,
+      "sha256": "0F33E1F438604F7CF67D88CC919256D072899D7B9F4E56E80B41E2CB6E514C87"
     },
     {
       "file": "tests/test_r21_historical_paths.py",
