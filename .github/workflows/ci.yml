@@ -39,6 +39,8 @@ jobs:
         run: python tests/test_r34_verified_tls_probe.py
       - name: Engine unit tests
         run: python tests/test_engine.py
+      - name: Deny foreign UI worker file paths and preserve dialog sources
+        run: python tests/test_job_payload_trust.py
       - name: Selective Windows PAC policy and UI integration
         run: |
           python tests/test_windows_selective_routing.py
