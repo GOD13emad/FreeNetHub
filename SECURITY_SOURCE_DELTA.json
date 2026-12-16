@@ -5,8 +5,8 @@
   "files": [
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 40949,
-      "sha256": "EDA278739CACEBF5ED155098502B6B6A26062B940E2EB3C9E20DF086238E769D"
+      "bytes": 41072,
+      "sha256": "8E1C6DD53D656E41922BD6E441A4163FF9A4363C1A6C95EB0C9896534C61C5A6"
     },
     {
       "file": ".github/workflows/r57-tailnet-cfon-candidate.yml",
@@ -34,6 +34,11 @@
       "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
     },
     {
+      "file": "tests/build_r21_metadata.py",
+      "bytes": 10522,
+      "sha256": "207BFC1DF85409F17C12589DC4D85AC0D7775050069575A928DAB9E8A159BB25"
+    },
+    {
       "file": "tests/prepare_r57_tailnet_cfon_candidate.py",
       "bytes": 10063,
       "sha256": "BCF71276CB59E188EA0373B4554721353188529361EE43E3BB7B36949F6D5DAD"
@@ -42,6 +47,11 @@
       "file": "tests/test_engine.py",
       "bytes": 79210,
       "sha256": "C71225B7790389985FE402BF6EEF3AFA47216437A80DB1F1B7646E8FCF2AA606"
+    },
+    {
+      "file": "tests/test_r21_historical_paths.py",
+      "bytes": 4223,
+      "sha256": "64643337569310797AE24AE49E8568A1B1DACD8AE5DC0B4D1A6C101FA1DC6CDF"
     },
     {
       "file": "tests/test_windows_r57_isolated.ps1",
