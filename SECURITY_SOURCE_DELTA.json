@@ -9,6 +9,11 @@
       "sha256": "EDA278739CACEBF5ED155098502B6B6A26062B940E2EB3C9E20DF086238E769D"
     },
     {
+      "file": ".github/workflows/r57-tailnet-cfon-candidate.yml",
+      "bytes": 10040,
+      "sha256": "55FE82867A8E068A1391B80C7A6C9AD0D8B3596A21E8D7B36049366EDC872790"
+    },
+    {
       "file": "app/engine.py",
       "bytes": 123234,
       "sha256": "B8246E78CA5BBC346BD13C018A2768FB532BFBE93908FEDC932CB8B6BF91FBF9"
@@ -19,14 +24,14 @@
       "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
     },
     {
-      "file": "tests/Test-ShellLaunchContract.ps1",
-      "bytes": 1263,
-      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
-    },
-    {
       "file": "tests/test_engine.py",
       "bytes": 77311,
       "sha256": "D84FA53FEF2F8405FEAF24B7D6BD20C455D67D255EC5E8C6FF683DBB7C52B4D5"
+    },
+    {
+      "file": "tests/Test-ShellLaunchContract.ps1",
+      "bytes": 1263,
+      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
     },
     {
       "file": "tests/verify_public_tree.py",
