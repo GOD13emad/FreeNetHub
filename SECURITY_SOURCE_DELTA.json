@@ -19,6 +19,21 @@
       "sha256": "663D5448737AAC8E717464FA83FAD604411A85BDE6BB27625B01763297186D50"
     },
     {
+      "file": "crossplatform/linux/freenet_hub_linux.py",
+      "bytes": 44735,
+      "sha256": "34D4269D966BE92A28C763639F45ECB03C888021A9B816513C3C8201E2885EE3"
+    },
+    {
+      "file": "crossplatform/linux/test_private_state_permissions.py",
+      "bytes": 3747,
+      "sha256": "48558DCFDC21192A72B5A7BF8935491861FE1177DBC65C8A41E3B8CD681ECAF3"
+    },
+    {
+      "file": "crossplatform/linux/warp_guard.py",
+      "bytes": 3426,
+      "sha256": "B4D925310E91C80EE2F236ADEE255544DF5F03A0BE307B5C8F1157460D33E23D"
+    },
+    {
       "file": "tests/Build-R57HardenedShell.ps1",
       "bytes": 5608,
       "sha256": "A9FF8409B83745F828DEB4DD985D23F146872A777CF67F96EA7CADD7C121E551"
